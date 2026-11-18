@@ -5,12 +5,35 @@ import { serverReleaseQuery, serverUpdate } from "@agenteschat/client/lib/server
 import { shownAddress } from "@agenteschat/client/lib/sites";
 import { DOCS_SITE } from "@agenteschat/i18n/docs";
 import { useQuery } from "@tanstack/react-query";
+import Constants from "expo-constants";
+import * as Updates from "expo-updates";
 import { Trans, useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrgMaybe } from "@/providers/org";
 import { GroupedFooter, GroupedList, GroupedRow, Text } from "@/ui";
 import { openPage } from "../ai/parts";
 import { Page } from "./parts";
+
+/**
+ * What this phone runs: the app's version, then the over-the-air update it launched (when it was published and the
+ * first 8 characters of its update group, as `eas update` and the EAS dashboard print them), or "APK" while it runs
+ * the code the build shipped with. The version alone never changes with an update (`runtimeVersion` is the app's).
+ */
+function appBuildLine(language: string): string {
+  const version = Constants.expoConfig?.version ?? "?";
+  if (Updates.isEmbeddedLaunch || !Updates.updateId) return `${version} · APK`;
+  const metadata = (Updates.manifest as { metadata?: { updateGroup?: string } }).metadata;
+  const id = (metadata?.updateGroup ?? Updates.updateId).slice(0, 8);
+  const when = Updates.createdAt
+    ? Updates.createdAt.toLocaleString(language, {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "?";
+  return `${version} · ${when} · ${id}`;
+}
 
 const link = (href: string) => (
   <Text variant="footnote" accessibilityRole="link" style={styles.link} onPress={() => openPage(href)} />
@@ -21,7 +44,7 @@ const link = (href: string) => (
  * section 7(b) term in NOTICE requires. Shown on every self-hosted server, with no setting that hides it (`showsAbout`).
  */
 export function AboutPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const api = useApi();
   const instance = useQuery(instanceQuery(api));
   const source = instance.data?.sourceUrl ?? PUBLIC_SOURCE_URL;
@@ -45,6 +68,7 @@ export function AboutPage() {
               }
             : {})}
         />
+        <GroupedRow label="App" value={appBuildLine(i18n.language)} />
         <GroupedRow
           label={t("settings.about.source")}
           value={shownAddress(source)}
