@@ -35,6 +35,9 @@ function appBuildLine(language: string): string {
   return `${version} · ${when} · ${id}`;
 }
 
+// A fork-only row: "App" is the same word in every language.
+const APP_ROW = "App";
+
 const link = (href: string) => (
   <Text variant="footnote" accessibilityRole="link" style={styles.link} onPress={() => openPage(href)} />
 );
@@ -68,7 +71,7 @@ export function AboutPage() {
               }
             : {})}
         />
-        <GroupedRow label="App" value={appBuildLine(i18n.language)} />
+        <GroupedRow label={APP_ROW} value={appBuildLine(i18n.language)} />
         <GroupedRow
           label={t("settings.about.source")}
           value={shownAddress(source)}
